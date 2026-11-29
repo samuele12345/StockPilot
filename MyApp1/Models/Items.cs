@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MyApp1.Models
 {
@@ -10,11 +11,12 @@ namespace MyApp1.Models
         public string? Name { get; set; }
         
         public double Price { get; set; }
-      
+
         public SerialNumber? SerNumber { get; set; }
 
         [ForeignKey("CategoryId")]
-        public int? CategoryId { get; set; }
+        [Range(1, int.MaxValue, ErrorMessage = "Select a category!")]
+        public int CategoryId { get; set; }
 
         public Category? Category { get; set; }
 
@@ -22,6 +24,8 @@ namespace MyApp1.Models
         public string? UserId { get; set;}
 
         public UserM? User { get; set; }
+
+        [Required]
         public string? Img { get; set; }
     }
 }

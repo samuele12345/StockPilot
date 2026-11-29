@@ -22,10 +22,10 @@
         <label asp-for="Category" class="form-label">Category</label>
         <!-- asp-for serve a collegare un elemento HTML a una proprietà del model, in questo caso a Items.cs-->
         <!-- ViewBag.Category fornisce le opzioni da mostrare-->
-        <select asp-for="Category" asp-items="ViewBag.Category" class="form-control">
+        <select asp-for="CategoryId" asp-items="ViewBag.Category" class="form-control">
             <option value="">Select a category</option>
         </select>
-        <span asp-validation-for="Category" class="text-danger"></span>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
     </div>
     <div class="form-group mb-3">
         <label asp-for="Img" class="form-label">Immagine</label>

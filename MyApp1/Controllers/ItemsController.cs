@@ -25,14 +25,7 @@ namespace MyApp1.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            
-            var item = await _context.Item
-                .Include(s => s.SerNumber)
-                .Include(c => c.Category)
-                .Where(u => u.UserId == userId)
-                .ToListAsync();
-            return View(item);
+            return View();
         }
 
         public IActionResult Create()
@@ -44,7 +37,7 @@ namespace MyApp1.Controllers
 
         [HttpPost]
         // Bind limita il model binding solo alle proprietà specificate, prevenendo over-posting
-        public async Task<IActionResult> Create([Bind("Id", "Name", "Price", "CategoryId")] Items item)
+        public async Task<IActionResult> Create([Bind("Id", "Name", "Price", "CategoryId", "Img")] Items item)
         {
             if (!ModelState.IsValid)
             {
@@ -136,6 +129,38 @@ namespace MyApp1.Controllers
             }
             ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item.CategoryId);
             return View(item);
+        }
+
+        public async Task<IActionResult> GetItems(string input)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                return Json(await _context.Item
+                    .Where(it => it.UserId == userId)
+                    .Select(i => new
+                    {
+                        Name = i.Name,
+                        Price = i.Price,
+                        SerNum = i.SerNumber.Name,
+                        Categ = i.Category.Name,
+
+                    })
+                    .ToListAsync());
+            }
+
+            return Json(await _context.Item
+                    .Where(it => it.UserId == userId && (it.Name.Contains(input) || (it.Category != null && it.Category.Name.Contains(input)) || (it.SerNumber != null && it.SerNumber.Name.Contains(input))))
+                    .Select(i => new
+                    {
+                        Name = i.Name,
+                        Price = i.Price,
+                        SerNum = i.SerNumber.Name,
+                        Categ = i.Category.Name,
+
+                    })
+                    .ToListAsync());
         }
 
         [HttpPost]
