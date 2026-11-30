@@ -4,6 +4,8 @@ const tbody = document.querySelector(".tbody")
 const noItems = document.querySelector(".noItems")
 var html = ""
 var inp = document.querySelector(".inp")
+const btDel = document.querySelector("#buttonDelete")
+var bt = null
 
 getItems("")
 
@@ -16,36 +18,6 @@ if(tbody.children.length === 0){
 }else{
     noItems.style.display = "none";
 }
-
-function delItem(id, button){
-    currentId = id
-    currentRow = button.closest("tr")
-
-    deleteModal.show()
-}
-
-document.querySelector("#buttonDelete").addEventListener("click", async () => {
-    const response = await fetch(`/Items/DeleteItem?id=${encodeURIComponent(currentId)}`,
-        {
-            method: "POST",
-            headers:
-            {
-                "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value
-            }
-        }
-    )
-
-    if(response.ok){
-        currentRow.remove()
-        deleteModal.close()
-
-        if(tbody.children.length === 0){
-            noItems.style.display = "block";
-        }
-    }else{
-        alert("unable to delete the item!")
-    }
-})
 
 async function getItems(input) {
     var response = await fetch(`/Items/GetItems?input=${encodeURIComponent(input)}`)
@@ -61,22 +33,19 @@ async function getItems(input) {
     console.log(result.length)
 
     if (result.length !== 0) {
-        inp.style.display = "block"
         noItems.style.display = "none"
         
         console.log(result)
         itemsInterface(result)
     } else {
-        inp.style.display = "none"
+        tbody.innerHTML = ""
         noItems.textContent = "No items found!"
         noItems.style.display = "block"
     }
 }
-
 function itemsInterface(res) {
     html = ""
     console.log(res)
-
     
     try {
         res.forEach(item => {
@@ -84,13 +53,14 @@ function itemsInterface(res) {
             html +=
                 `
                 <tr>
+                    <td>${item.image}</td>
                     <td>${item.name}</td>
                     <td>${item.price}$</td>
                     <td>${item.serNum}</td>
                     <th>${item.categ}</th>
                     <td>
-                        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="${item.id}">Edit</a>
-                        <button class="btn btn-secondary" onclick="delItem(${item.id}, this)">Delete</button>
+                        <a class="btn btn-secondary" href="/Items/Edit?id=${encodeURIComponent(item.id)}" id-item2="${item.id}">Edit</a>
+                        <button class="btn btn-secondary bt-del" id-item="${item.id}">Delete</button>
                     </td>
                 </tr>
                 `
@@ -99,12 +69,50 @@ function itemsInterface(res) {
         console.log(e)
     }
 
-
     tbody.innerHTML = html
 }
 
+function delItem(id, button){
+    currentId = id
+    currentRow = button.closest("tr")
+
+    deleteModal.show()
+}
+
+tbody.addEventListener("click", async event => {
+    bt = event.target.closest(".bt-del")
+
+    if(!bt){
+        return
+    }
+
+    delItem(bt.getAttribute("id-item"), bt)
+})
+
+btDel.addEventListener("click", async () =>{
+    const response = await fetch(`/Items/DeleteItem?id=${encodeURIComponent(currentId)}`,
+        {
+            method: "POST",
+            headers:
+            {
+                "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value
+            }
+        }
+    )
+
+    if(response.ok){
+        currentRow.remove()
+        deleteModal.hide()
+
+        if(tbody.children.length === 0){
+            noItems.style.display = "block";
+        }
+    }else{
+        alert("unable to delete the item!")
+    }
+})
+
 document.addEventListener("DOMContentLoaded", () => {
-    
 
     inp.addEventListener("keyup", () => {
         getItems(inp.value);

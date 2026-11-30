@@ -105,7 +105,7 @@ namespace MyApp1.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, [Bind("Id", "Name", "Price", "CategoryId")] Items item)
+        public async Task<IActionResult> Edit(int id, [Bind("Id", "Name", "Price", "CategoryId", "Img")] Items item)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -125,10 +125,10 @@ namespace MyApp1.Controllers
 
                 _context.Update(item);
                 await _context.SaveChangesAsync();
-                return RedirectToAction("Index");
+                return RedirectToAction("Index", "Items");
             }
             ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item.CategoryId);
-            return View(item);
+            return RedirectToAction("Index", "Items");
         }
 
         public async Task<IActionResult> GetItems(string input)
@@ -141,6 +141,8 @@ namespace MyApp1.Controllers
                     .Where(it => it.UserId == userId)
                     .Select(i => new
                     {
+                        Id = i.Id,
+                        Image = i.Img,
                         Name = i.Name,
                         Price = i.Price,
                         SerNum = i.SerNumber.Name,
@@ -154,10 +156,11 @@ namespace MyApp1.Controllers
                     .Where(it => it.UserId == userId && (it.Name.Contains(input) || (it.Category != null && it.Category.Name.Contains(input)) || (it.SerNumber != null && it.SerNumber.Name.Contains(input))))
                     .Select(i => new
                     {
+                        Id = i.Id,
                         Name = i.Name,
                         Price = i.Price,
                         SerNum = i.SerNumber.Name,
-                        Categ = i.Category.Name,
+                        Categ = i.Category.Name
 
                     })
                     .ToListAsync());

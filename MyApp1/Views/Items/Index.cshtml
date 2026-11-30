@@ -51,17 +51,25 @@
         color: rgba(0, 0, 0, 0.7);
     }
 
+    .inp, btn{
+        border: 1px solid transparent !important;
+        border-radius: 10px !important;
+    }
 
 </style>
 
 <img id="img-sfondo" src="~/src/pexels-tiger-lily-4483773.jpg" alt="Background" />
 
 <div class="container-fluid mt-4">
-    <input type="text" placeholder="Search Items..." class="w-100 mb-2 ps-2 pt-2 pb-2 inp" style="display: none"/>
+    <div class="d-flex flex-row mb-2 gap-2 w-100">
+        <input type="text" placeholder="Search Items..." class="ps-2 pt-2 pb-2 inp w-100" />
+        <a asp-action="Create" class="btn btn-primary d-flex flex-row align-items-center">Create</a>
+    </div>
 
     <div class="table-responsive main-it-div">
         <table class="table">
             <thead>
+                <th>Image</th>
                 <th>Name</th>
                 <th>Price</th>
                 <th>Serial Number</th>
@@ -123,11 +131,6 @@
     </div>
 
 </div>
-
-
-
-<a asp-action="Create" class="btn btn-primary mt-4">New Item</a>
-
 
 
 @section Scripts{
