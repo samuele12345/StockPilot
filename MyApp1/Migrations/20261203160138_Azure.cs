@@ -5,7 +5,7 @@
 namespace MyApp1.Migrations
 {
     /// <inheritdoc />
-    public partial class SerialId : Migration
+    public partial class Azure : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -29,22 +29,11 @@ namespace MyApp1.Migrations
                 oldClrType: typeof(int),
                 oldType: "int",
                 oldNullable: true);
-
-            migrationBuilder.AddColumn<int>(
-                name: "SerialId",
-                table: "Item",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "SerialId",
-                table: "Item");
-
             migrationBuilder.AlterColumn<string>(
                 name: "Img",
                 table: "Item",

@@ -10,29 +10,9 @@ namespace MyApp1.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_Item_SerialNumber_SerialId",
-                table: "Item");
-
-            migrationBuilder.DropIndex(
-                name: "IX_Item_SerialId",
-                table: "Item");
-
             migrationBuilder.DropColumn(
                 name: "Code",
                 table: "Item");
-
-            migrationBuilder.DropColumn(
-                name: "SerialId",
-                table: "Item");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "SerialNumber",
-                type: "nvarchar(450)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)");
 
             migrationBuilder.AddColumn<int>(
                 name: "ItemId",
@@ -45,12 +25,6 @@ namespace MyApp1.Migrations
                 name: "IX_SerialNumber_ItemId",
                 table: "SerialNumber",
                 column: "ItemId",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SerialNumber_Name",
-                table: "SerialNumber",
-                column: "Name",
                 unique: true);
 
             migrationBuilder.AddForeignKey(
@@ -73,21 +47,9 @@ namespace MyApp1.Migrations
                 name: "IX_SerialNumber_ItemId",
                 table: "SerialNumber");
 
-            migrationBuilder.DropIndex(
-                name: "IX_SerialNumber_Name",
-                table: "SerialNumber");
-
             migrationBuilder.DropColumn(
                 name: "ItemId",
                 table: "SerialNumber");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "SerialNumber",
-                type: "nvarchar(max)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(450)");
 
             migrationBuilder.AddColumn<string>(
                 name: "Code",

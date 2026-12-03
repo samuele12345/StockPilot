@@ -14,7 +14,7 @@ builder.Services.AddControllersWithViews();
 
 // Configura il contesto del database e usa la connection string salvata in appsettings.json.
 builder.Services.AddDbContext<MyApp1Context>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("AzureDBConnectionString")));
 
 builder.Services.AddIdentity<UserM, IdentityRole>(options =>
 {

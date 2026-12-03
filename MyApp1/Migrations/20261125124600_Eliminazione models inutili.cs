@@ -14,25 +14,24 @@ namespace MyApp1.Migrations
                 name: "FK_Item_Categories_CategoryId",
                 table: "Item");
 
-            migrationBuilder.DropForeignKey(
-                name: "FK_Item_SerialNumber_IdSerial",
-                table: "Item");
-
-            migrationBuilder.DropIndex(
-                name: "IX_Item_IdSerial",
-                table: "Item");
-
-            migrationBuilder.RenameColumn(
-                name: "IdSerial",
-                table: "Item",
-                newName: "SerialId");
+            migrationBuilder.CreateTable(
+                name: "SerialNumber",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SerialNumber", x => x.Id);
+                });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Item_SerialId",
-                table: "Item",
-                column: "SerialId",
-                unique: true,
-                filter: "[SerialId] IS NOT NULL");
+                name: "IX_SerialNumber_Name",
+                table: "SerialNumber",
+                column: "Name",
+                unique: true);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Item_Categories_CategoryId",
@@ -42,12 +41,6 @@ namespace MyApp1.Migrations
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Cascade);
 
-            migrationBuilder.AddForeignKey(
-                name: "FK_Item_SerialNumber_SerialId",
-                table: "Item",
-                column: "SerialId",
-                principalTable: "SerialNumber",
-                principalColumn: "Id");
         }
 
         /// <inheritdoc />
@@ -57,26 +50,6 @@ namespace MyApp1.Migrations
                 name: "FK_Item_Categories_CategoryId",
                 table: "Item");
 
-            migrationBuilder.DropForeignKey(
-                name: "FK_Item_SerialNumber_SerialId",
-                table: "Item");
-
-            migrationBuilder.DropIndex(
-                name: "IX_Item_SerialId",
-                table: "Item");
-
-            migrationBuilder.RenameColumn(
-                name: "SerialId",
-                table: "Item",
-                newName: "IdSerial");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Item_IdSerial",
-                table: "Item",
-                column: "IdSerial",
-                unique: true,
-                filter: "[IdSerial] IS NOT NULL");
-
             migrationBuilder.AddForeignKey(
                 name: "FK_Item_Categories_CategoryId",
                 table: "Item",
@@ -84,12 +57,8 @@ namespace MyApp1.Migrations
                 principalTable: "Categories",
                 principalColumn: "Id");
 
-            migrationBuilder.AddForeignKey(
-                name: "FK_Item_SerialNumber_IdSerial",
-                table: "Item",
-                column: "IdSerial",
-                principalTable: "SerialNumber",
-                principalColumn: "Id");
+            migrationBuilder.DropTable(
+                name: "SerialNumber");
         }
     }
 }

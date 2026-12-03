@@ -27,10 +27,6 @@ namespace MyApp1.Migrations
                 keyColumn: "Id",
                 keyValue: 4);
 
-            migrationBuilder.DeleteData(
-                table: "SerialNumber",
-                keyColumn: "Id",
-                keyValue: 10);
         }
 
         /// <inheritdoc />
