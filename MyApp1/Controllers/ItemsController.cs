@@ -8,6 +8,7 @@ using MyApp1.Models;
 using MyApp1.Services.Interfaces;
 using System.Security.Claims;
 using System.Xml.Serialization;
+using Microsoft.Extensions.Configuration.Json;
 
 
 namespace MyApp1.Controllers
@@ -16,11 +17,13 @@ namespace MyApp1.Controllers
     {
         private readonly MyApp1Context _context;
         private readonly IBarcodeService _barcodeService;
+        private readonly IConfiguration _configuration;
 
-        public ItemsController(MyApp1Context context, IBarcodeService barcodeService)
+        public ItemsController(MyApp1Context context, IBarcodeService barcodeService, IConfiguration configuration)
         {
             _context = context;
             _barcodeService = barcodeService;
+            _configuration = configuration;
         }
 
         public async Task<IActionResult> Index()
@@ -75,9 +78,12 @@ namespace MyApp1.Controllers
                 serNumName = $"SKP-{DateTime.Now.Year}-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
             } while(await _context.SerialNumbers.AnyAsync(s => s.Name == serNumName));
 
+            // AGGIUNGERE SALVATAGGIO BLOB
+
             SerialNumber sNum = new SerialNumber
             {
                 Name = serNumName,
+                ImgUrl = $"{_configuration["Cdn:Endpoint"]}/{User.FindFirstValue(ClaimTypes.NameIdentifier)}/{serNumName}.png",
                 Item = item
             };
 

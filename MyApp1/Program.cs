@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using MyApp1.Services.Interfaces;
 using MyApp1.Services;
+using Microsoft.Extensions.Azure;
 
 var builder = WebApplication.CreateBuilder(args); 
 
@@ -14,7 +15,13 @@ builder.Services.AddControllersWithViews();
 
 // Configura il contesto del database e usa la connection string salvata in appsettings.json.
 builder.Services.AddDbContext<MyApp1Context>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("AzureDBConnectionString")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("AzureDBConnectionString"),
+    sqlOptions => sqlOptions.EnableRetryOnFailure()));
+
+builder.Services.AddAzureClients(azureBuilder =>
+{
+    azureBuilder.AddBlobServiceClient(builder.Configuration.GetConnectionString("StorageConectionString"));
+});
 
 builder.Services.AddIdentity<UserM, IdentityRole>(options =>
 {

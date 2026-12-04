@@ -9,6 +9,7 @@ namespace MyApp1.Models
     {
         public int Id { get; set; }
         public string Name { get; set; } = null!;
+        public string ImgUrl { get; set; }
 
         [ForeignKey("ItemId")]
         public int ItemId { get; set; }
