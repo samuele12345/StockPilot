@@ -26,6 +26,6 @@ namespace MyApp1.Models
         public UserM? User { get; set; }
 
         [Required]
-        public string? Img { get; set; }
+        public string? ProdImgPath { get; set; }
     }
 }

@@ -5,6 +5,7 @@ const noItems = document.querySelector(".noItems")
 var html = ""
 var inp = document.querySelector(".inp")
 const btDel = document.querySelector("#buttonDelete")
+const btCre = document.querySelector("#buttonCreate")
 var bt = null
 
 getItems("")
@@ -12,6 +13,10 @@ getItems("")
 var deleteModal = new bootstrap.Modal(
     document.querySelector("#delete-modal")
 )
+
+var createModal = new bootstrap.Modal(
+    document.querySelector("#create-modal")
+) 
 
 if(tbody.children.length === 0){
     noItems.style.display = "block";
@@ -112,9 +117,13 @@ btDel.addEventListener("click", async () =>{
     }
 })
 
+btCre.addEventListener("click", () =>{
+    createModal.show()
+})
+
 document.addEventListener("DOMContentLoaded", () => {
 
     inp.addEventListener("keyup", () => {
-        getItems(inp.value);
+        getItems(inp.value)
     })
 })

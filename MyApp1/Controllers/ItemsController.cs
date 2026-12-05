@@ -9,6 +9,8 @@ using MyApp1.Services.Interfaces;
 using System.Security.Claims;
 using System.Xml.Serialization;
 using Microsoft.Extensions.Configuration.Json;
+using MyApp1.ViewModels;
+
 
 
 namespace MyApp1.Controllers
@@ -17,60 +19,81 @@ namespace MyApp1.Controllers
     {
         private readonly MyApp1Context _context;
         private readonly IBarcodeService _barcodeService;
+        private readonly IBlobService _blobservice;
         private readonly IConfiguration _configuration;
 
-        public ItemsController(MyApp1Context context, IBarcodeService barcodeService, IConfiguration configuration)
+        public ItemsController(MyApp1Context context, IBarcodeService barcodeService, IBlobService blobservice, IConfiguration configuration)
         {
             _context = context;
             _barcodeService = barcodeService;
+            _blobservice = blobservice;
             _configuration = configuration;
         }
 
         public async Task<IActionResult> Index()
         {
+            ViewBag.Category = new SelectList(_context.Categories, "Id", "Name");
             return View();
         }
 
+        /*
         public IActionResult Create()
         {
             // Crea una SelectList per il dropdown delle categorie (Id = valore, Name = testo visualizzato)
             ViewBag.Category = new SelectList(_context.Categories, "Id", "Name");
             return View();
         }
+        */
+        
 
         [HttpPost]
         // Bind limita il model binding solo alle proprietà specificate, prevenendo over-posting
-        public async Task<IActionResult> Create([Bind("Id", "Name", "Price", "CategoryId", "Img")] Items item)
+        public async Task<IActionResult> Create(CreateViewModel itemViewM)
         {
             if (!ModelState.IsValid)
             {
                 ModelState.AddModelError("", "Invalid data inserted");
-                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item.CategoryId);
-                return View(item);
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                ViewBag.OpenCreateModal = true;
+
+                return View("Index", itemViewM);
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            item.Name = item.Name.Trim();
+            itemViewM.Name = itemViewM.Name.Trim();
             bool itemExists = await _context.Item
-            .AnyAsync(x => x.Name == item.Name && x.Price == item.Price && x.UserId == userId);
+            .AnyAsync(x => x.Name == itemViewM.Name && x.Price == itemViewM.Price && x.UserId == userId);
 
             if (itemExists)
             {
                 ModelState.AddModelError("", "An item with the same name and price already exists.");
-                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item.CategoryId);
-                return View(item);
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                ViewBag.OpenCreateModal = true;
+
+                return View("Index", itemViewM);
             }
 
-            bool nameExists = await _context.Item.AnyAsync(i => i.Name == item.Name);
+            bool nameExists = await _context.Item.AnyAsync(i => i.Name == itemViewM.Name);
 
             if (nameExists)
             {
                 ModelState.AddModelError("Name", "Name is already used!");
-                return View(item);
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                ViewBag.OpenCreateModal = true;
+
+                return View("Index", itemViewM);
             }
 
-            item.UserId = userId;
+            if(itemViewM.Image == null || itemViewM.Image.Length > 2097152)
+            {
+                ModelState.AddModelError("Image", "Image size limit: 2Mb");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                ViewBag.OpenCreateModal = true;
+
+                return View("Index", itemViewM);
+            }
+
             string serNumName;
 
             do
@@ -78,16 +101,39 @@ namespace MyApp1.Controllers
                 serNumName = $"SKP-{DateTime.Now.Year}-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
             } while(await _context.SerialNumbers.AnyAsync(s => s.Name == serNumName));
 
-            // AGGIUNGERE SALVATAGGIO BLOB
+            var codeString = _barcodeService.GenerateBarcode(serNumName);
+
+            if (codeString == null || codeString.Length == 0)
+            {
+                ModelState.AddModelError("Img", "Errore in barcode creation!");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                ViewBag.OpenCreateModal = true;
+
+                return View("Index", itemViewM);
+            }
+
+            Items item = new Items
+            {
+                Name = itemViewM.Name,
+                Price = itemViewM.Price,
+                CategoryId = itemViewM.CategoryId,
+                UserId = userId
+            };
+
+            using var streamCode = new MemoryStream(codeString);
+            
+            // inserire byte img prodotto al posto del secondo codeString
+            var imgUrl = await _blobservice.UploadFile(streamCode, itemViewM.Image.OpenReadStream(), item.UserId, serNumName);
 
             SerialNumber sNum = new SerialNumber
             {
                 Name = serNumName,
-                ImgUrl = $"{_configuration["Cdn:Endpoint"]}/{User.FindFirstValue(ClaimTypes.NameIdentifier)}/{serNumName}.png",
+                ImgUrl = $"{_configuration["Cdn:Endpoint"]}/{imgUrl[0]}",
                 Item = item
             };
 
             item.SerNumber = sNum;
+            item.ProdImgPath = $"{_configuration["Cdn:Endpoint"]}/{imgUrl[1]}";
 
             _context.Item.Add(item);
             await _context.SaveChangesAsync();
@@ -148,7 +194,7 @@ namespace MyApp1.Controllers
                     .Select(i => new
                     {
                         Id = i.Id,
-                        Image = i.Img,
+                        Image = i.ProdImgPath,
                         Name = i.Name,
                         Price = i.Price,
                         SerNum = i.SerNumber.Name,

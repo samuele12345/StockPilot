@@ -28,7 +28,7 @@ namespace MyApp1.Services
 
             using var data = image.Encode(SKEncodedImageFormat.Png, 100);
 
-            return data.ToArray();
+            return data;
         }
     }
 }

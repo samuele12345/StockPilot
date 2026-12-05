@@ -1,4 +1,6 @@
 ﻿@Html.AntiForgeryToken()
+@using MyApp1.ViewModels;
+@model CreateViewModel;
 
 @{
     // di solito qui si specifica il titolo della pagina, "Title" è una key
@@ -63,7 +65,7 @@
 <div class="container-fluid mt-4">
     <div class="d-flex flex-row mb-2 gap-2 w-100">
         <input type="text" placeholder="Search Items..." class="ps-2 pt-2 pb-2 inp w-100" />
-        <a asp-action="Create" class="btn btn-primary d-flex flex-row align-items-center">Create</a>
+        <button class="btn btn-primary d-flex flex-row align-items-center" id="buttonCreate">Create</button>
     </div>
 
     <div class="table-responsive main-it-div">
@@ -122,13 +124,70 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         Close
                     </button>
-                    <button type="button" class="btn btn-danger" id="buttonDelete" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-danger" id="buttonDelete">
                         Delete
                     </button>
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="create-modal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Item Creation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-controller="Items" asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input type="text" class="form-control" asp-for="Name" autocomplete="name" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Price" class="form-label"></label>
+                            <input type="number" class="form-control" asp-for="Price" autocomplete="off" />
+                            <span asp-validation-for="Price" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="CategoryId" class="form-label">Category</label>
+                            <select asp-for="CategoryId" asp-items="ViewBag.Category" class="form-control">
+                                <option value="">Select a category</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Image" class="form-label">Immagine</label>
+                            <input asp-for="Image" type="file" accept="image/jpeg, image/png" class="form-control"/>
+                            <span asp-validation-for="Image" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" id="b-clo" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" id="b-cre" class="btn btn-primary">Confirm</button>
+                    </div>
+                </form>
+                
+            </div>
+        </div>
+    </div>
+
+    @if (ViewBag.OpenCreateModal == true)
+    {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const modal = new bootstrap.Modal(
+                    document.getElementById("create-modal")
+                );
+
+                modal.show();
+            });
+        </script>
+    }
 
 </div>
 

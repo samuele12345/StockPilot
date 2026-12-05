@@ -40,7 +40,9 @@ builder.Services.AddIdentity<UserM, IdentityRole>(options =>
 
 builder.Services.AddLogging();
 
-builder.Services.AddScoped<IBarcodeService, BarcodeService>();
+builder.Services.AddTransient<IBarcodeService, BarcodeService>();
+
+builder.Services.AddScoped<IBlobService, BlobService>();
 
 var app = builder.Build();
 

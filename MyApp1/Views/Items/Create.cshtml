@@ -28,9 +28,9 @@
         <span asp-validation-for="CategoryId" class="text-danger"></span>
     </div>
     <div class="form-group mb-3">
-        <label asp-for="Img" class="form-label">Immagine</label>
-        <input asp-for="Img" type="file" accept="image/*" class="form-control"/>
-        <span asp-validation-for="Img" class="text-danger"></span>
+        <label asp-for="ProdImgPath" class="form-label">Immagine</label>
+        <input asp-for="ProdImgPath" type="file" accept="image/*" class="form-control"/>
+        <span asp-validation-for="ProdImgPath" class="text-danger"></span>
     </div>
     <!--legge gli errori presenti nel ModelState e li mostra nella view. vedi metodo Create in ItemsController-->
     <div asp-validation-summary="All" class="text-danger"></div>
