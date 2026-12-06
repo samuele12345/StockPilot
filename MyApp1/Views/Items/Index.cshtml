@@ -58,6 +58,19 @@
         border-radius: 10px !important;
     }
 
+    .noItems{
+        width: 50%;
+        height: auto;
+        color: rgba(0, 0, 0, 0, 0.8);
+        font-size: 60px;
+        font-weight: 600;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        padding: 100px 0;
+    }
 </style>
 
 <img id="img-sfondo" src="~/src/pexels-tiger-lily-4483773.jpg" alt="Background" />
@@ -107,8 +120,13 @@
              
         </table>
         
-        <h2 id="n-it-found" class="w-100 text-center noItems" style="display: none"> Loading...</h2>
+        <div class="noItems" style="display: none">
+            <h2 id="n-it-found" class="w-100 text-center"> Loading...</h2>
+        </div>
+        
     </div>
+
+    
 
     <div class="modal fade" id="delete-modal">
         <div class="modal-dialog modal-dialog-centered">

@@ -45,7 +45,7 @@ async function getItems(input) {
     } else {
         tbody.innerHTML = ""
         noItems.textContent = "No items found!"
-        noItems.style.display = "block"
+        noItems.style.display = "flex"
     }
 }
 function itemsInterface(res) {
@@ -57,8 +57,8 @@ function itemsInterface(res) {
             console.log(item.name)
             html +=
                 `
-                <tr>
-                    <td>${item.image}</td>
+                <tr class="align-middle">
+                    <td><img src="${item.image}" alt="Immagine di ${item.name ?? "Immagine"}" width="100" height="100"></td>
                     <td>${item.name}</td>
                     <td>${item.price}$</td>
                     <td>${item.serNum}</td>
@@ -109,8 +109,9 @@ btDel.addEventListener("click", async () =>{
         currentRow.remove()
         deleteModal.hide()
 
-        if(tbody.children.length === 0){
-            noItems.style.display = "block";
+        if (tbody.children.length === 0) {
+            noItems.textContent = "No items found!"
+            noItems.style.display = "flex";
         }
     }else{
         alert("unable to delete the item!")

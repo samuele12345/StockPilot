@@ -10,6 +10,8 @@ using System.Security.Claims;
 using System.Xml.Serialization;
 using Microsoft.Extensions.Configuration.Json;
 using MyApp1.ViewModels;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 
 
 
@@ -21,13 +23,15 @@ namespace MyApp1.Controllers
         private readonly IBarcodeService _barcodeService;
         private readonly IBlobService _blobservice;
         private readonly IConfiguration _configuration;
+        private readonly ILogger<ItemsController> _logger;
 
-        public ItemsController(MyApp1Context context, IBarcodeService barcodeService, IBlobService blobservice, IConfiguration configuration)
+        public ItemsController(MyApp1Context context, IBarcodeService barcodeService, IBlobService blobservice, IConfiguration configuration, ILogger<ItemsController> logger)
         {
             _context = context;
             _barcodeService = barcodeService;
             _blobservice = blobservice;
             _configuration = configuration;
+            _logger = logger;
         }
 
         public async Task<IActionResult> Index()
@@ -122,18 +126,17 @@ namespace MyApp1.Controllers
 
             using var streamCode = new MemoryStream(codeString);
             
-            // inserire byte img prodotto al posto del secondo codeString
-            var imgUrl = await _blobservice.UploadFile(streamCode, itemViewM.Image.OpenReadStream(), item.UserId, serNumName);
+            var imgUrl = await _blobservice.UploadFile(streamCode, itemViewM.Image.OpenReadStream(), item.UserId, serNumName, _configuration["Cdn:Endpoint"]);
 
             SerialNumber sNum = new SerialNumber
             {
                 Name = serNumName,
-                ImgUrl = $"{_configuration["Cdn:Endpoint"]}/{imgUrl[0]}",
+                ImgUrl = imgUrl.BarcodeUrl(),
                 Item = item
             };
 
             item.SerNumber = sNum;
-            item.ProdImgPath = $"{_configuration["Cdn:Endpoint"]}/{imgUrl[1]}";
+            item.ProdImgPath = imgUrl.ImgProdUrl();
 
             _context.Item.Add(item);
             await _context.SaveChangesAsync();
@@ -212,8 +215,8 @@ namespace MyApp1.Controllers
                         Name = i.Name,
                         Price = i.Price,
                         SerNum = i.SerNumber.Name,
-                        Categ = i.Category.Name
-
+                        Categ = i.Category.Name,
+                        Image = i.ProdImgPath
                     })
                     .ToListAsync());
         }
@@ -222,9 +225,9 @@ namespace MyApp1.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteItem(int id)
         {
-            var UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var item = await _context.Item.FirstOrDefaultAsync(i => i.UserId.Equals(UserId) && i.Id == id);
+            var item = await _context.Item.Include(i => i.SerNumber).FirstOrDefaultAsync(i => i.UserId.Equals(userId) && i.Id == id);
 
             if(item == null)
             {
@@ -234,6 +237,24 @@ namespace MyApp1.Controllers
             _context.Remove(item);
 
             await _context.SaveChangesAsync();
+            
+            var itemBarcodeName = item.SerNumber?.ImgUrl.Replace($"{_configuration["Cdn:Endpoint"]}/stockpilot-images/", "");
+            var itemProdName = item.ProdImgPath?.Replace($"{_configuration["Cdn:Endpoint"]}/stockpilot-images/", "");
+
+            if (string.IsNullOrWhiteSpace(itemBarcodeName) || string.IsNullOrWhiteSpace(itemProdName))
+            {
+                return BadRequest("Invalid image paths!");
+            }
+
+            try
+            {
+                // implementare Background Service e retry o Azure Storage Queue?
+                await _blobservice.DeleteFile(itemBarcodeName, itemProdName);
+            }
+            catch(Exception e)
+            {
+                _logger.LogError(e, "Error in item {SerialNumberName} images deletion!", item.SerNumber.Name);
+            }
 
             return Ok();
         }

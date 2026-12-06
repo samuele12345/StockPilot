@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http.Features;
+using MyApp1.DTOs;
 
 
 namespace MyApp1.Services
@@ -16,7 +17,7 @@ namespace MyApp1.Services
             _blobservice = blobservice;
         }
 
-        public async Task<string[]> UploadFile(Stream img, Stream imgProd, string userId, string fileName)
+        public async Task<UploadedBlobUrls> UploadFile(Stream img, Stream imgProd, string userId, string fileName, string endpoint)
         {
             const int maxSize = 2097152;
 
@@ -30,23 +31,39 @@ namespace MyApp1.Services
                 throw new ArgumentException("Image max size: 2Mb");
             }
 
-            var containeClient = _blobservice.GetBlobContainerClient("stockpilot-images");
+            const string containerName = "stockpilot-images";
+            var containeClient = _blobservice.GetBlobContainerClient(containerName);
 
-            await containeClient.CreateIfNotExistsAsync();
+            await containeClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
-            var blobBarcodeName = $"{userId}/barcode/BARCODE_{fileName}";
+            var blobBarcodeName = $"{userId}/barcode/BARCODE-{fileName}.jpg";
 
             await containeClient.UploadBlobAsync($"{blobBarcodeName}", img);
 
-            var blobImgProdName = $"{userId}/imgProd/IMAGEPROD_{fileName}";
+            var blobImgProdName = $"{userId}/imgProd/IMAGEPROD-{fileName}.jpg";
 
             await containeClient.UploadBlobAsync($"{blobImgProdName}", imgProd);
 
-            return [blobBarcodeName, blobImgProdName];
-        }
-        public async Task DeleteFile(string userId, string fileName)
-        {
+            var containerEndpoint = $"{endpoint.TrimEnd('/')}/{containerName}";
 
+            return new UploadedBlobUrls($"{containerEndpoint}/{blobBarcodeName}", $"{containerEndpoint}/{blobImgProdName}");
+        }
+        public async Task DeleteFile(string itemBarcodeName, string itemProdName)
+        {
+            if(string.IsNullOrWhiteSpace(itemBarcodeName) || string.IsNullOrWhiteSpace(itemProdName))
+            {
+                throw new ArgumentException("Invalid paths!");
+            }
+
+            var blobContainer = _blobservice.GetBlobContainerClient("stockpilot-images");
+
+            var blobBarcode = blobContainer.GetBlobClient(itemBarcodeName);
+
+            var response = await blobBarcode.DeleteIfExistsAsync();
+
+            var blobProd = blobContainer.GetBlobClient(itemProdName);
+
+            await blobProd.DeleteIfExistsAsync();
         }
     }
 }
