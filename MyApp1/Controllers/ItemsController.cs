@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration.Json;
 using MyApp1.ViewModels;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Console;
+using System.Text.Json;
 
 
 
@@ -119,8 +120,8 @@ namespace MyApp1.Controllers
             Items item = new Items
             {
                 Name = itemViewM.Name,
-                Price = itemViewM.Price,
-                CategoryId = itemViewM.CategoryId,
+                Price = itemViewM.Price!.Value,
+                CategoryId = itemViewM.CategoryId!.Value,
                 UserId = userId
             };
 
@@ -144,6 +145,7 @@ namespace MyApp1.Controllers
             return RedirectToAction("Index");
         }
 
+        
         public async Task<IActionResult> Edit(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -155,13 +157,21 @@ namespace MyApp1.Controllers
                 return NotFound();
             }
 
-            ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item?.CategoryId);
-            return View(item);
+            return Json(item);
         }
 
+        
+
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, [Bind("Id", "Name", "Price", "CategoryId", "Img")] Items item)
+        public async Task<IActionResult> Edit(int id, CreateViewModel model)
         {
+            if (!ModelState.IsValid)
+            {
+                ModelState.AddModelError("", "Invalid data inserted!");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", model.CategoryId);
+                return View(model);
+            }
+
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             var existingItem = await _context.Item
@@ -173,16 +183,17 @@ namespace MyApp1.Controllers
                 return NotFound();
             }
 
-            if (ModelState.IsValid)
-            {
-                item.UserId = userId;
-                //item.SerialId = existingItem.SerialId;
 
-                _context.Update(item);
-                await _context.SaveChangesAsync();
-                return RedirectToAction("Index", "Items");
-            }
-            ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", item.CategoryId);
+            Items newItem = new Items
+            {
+                Id = id,
+                Name = model.Name,
+                Price = model.Price!.Value,
+
+            };
+
+            _context.Update(newItem);
+            await _context.SaveChangesAsync();
             return RedirectToAction("Index", "Items");
         }
 

@@ -6,15 +6,18 @@ namespace MyApp1.ViewModels
 {
     public class CreateViewModel
     {
+        [Required(ErrorMessage = "Name is required!")]
         public string? Name { get; set; }
 
-        public double Price { get; set; }
+        [Required(ErrorMessage = "Price is required!")]
+        public double? Price { get; set; }
 
         [ForeignKey("CategoryId")]
+        [Required(ErrorMessage = "Select a category!")]
         [Range(1, int.MaxValue, ErrorMessage = "Select a category!")]
-        public int CategoryId { get; set; }
+        public int? CategoryId { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Insert an image!")]
         public IFormFile? Image { get; set; }
     }
 }

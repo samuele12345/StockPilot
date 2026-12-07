@@ -6,7 +6,12 @@ var html = ""
 var inp = document.querySelector(".inp")
 const btDel = document.querySelector("#buttonDelete")
 const btCre = document.querySelector("#buttonCreate")
+const btEd = document.querySelector("#buttonEdit")
 var bt = null
+const inpName = document.querySelector(".inp-name")
+const inpPrice = document.querySelector(".inp-price")
+const inpCat = document.querySelector(".op-cat")
+const inpImg = document.querySelector(".inp-img")
 
 getItems("")
 
@@ -14,9 +19,13 @@ var deleteModal = new bootstrap.Modal(
     document.querySelector("#delete-modal")
 )
 
-var createModal = new bootstrap.Modal(
+var createModal = bootstrap.Modal.getOrCreateInstance(
     document.querySelector("#create-modal")
-) 
+)
+
+var editModal = bootstrap.Modal.getOrCreateInstance(
+    document.querySelector("#edit-modal")
+)
 
 if(tbody.children.length === 0){
     noItems.style.display = "block";
@@ -64,7 +73,7 @@ function itemsInterface(res) {
                     <td>${item.serNum}</td>
                     <th>${item.categ}</th>
                     <td>
-                        <a class="btn btn-secondary" href="/Items/Edit?id=${encodeURIComponent(item.id)}" id-item2="${item.id}">Edit</a>
+                        <button class="btn btn-secondary bt-ed" id-item="${item.id}">Edit</button>
                         <button class="btn btn-secondary bt-del" id-item="${item.id}">Delete</button>
                     </td>
                 </tr>
@@ -86,12 +95,40 @@ function delItem(id, button){
 
 tbody.addEventListener("click", async event => {
     bt = event.target.closest(".bt-del")
-
+    
     if(!bt){
         return
     }
 
     delItem(bt.getAttribute("id-item"), bt)
+})
+async function edItem(id){
+    currentId = id;
+    const response = await fetch(`/Items/Edit?id=${encodeURIComponent(currentId)}`)
+
+    if (!response.ok) {
+        throw new Error(`Error status: ${response.status}`);
+    }
+
+    const result = await response.json()
+
+    console.log(result)
+
+    inpName.value = result.name
+    inpPrice.value = result.price
+    inpCat.value = result.categoryId
+
+    editModal.show();
+}
+
+tbody.addEventListener("click", async event => {
+    bt = event.target.closest(".bt-ed")
+    
+    if (!bt) {
+        return
+    }
+
+    edItem(bt.getAttribute("id-item"))
 })
 
 btDel.addEventListener("click", async () =>{
@@ -118,9 +155,49 @@ btDel.addEventListener("click", async () =>{
     }
 })
 
+btEd.addEventListener("click", async () => {
+    const response = await fetch(`/Items/Edit?id=${encodeURIComponent(currentId)}`,
+        {
+            method: "POST"
+        }
+    )
+})
+
 btCre.addEventListener("click", () =>{
     createModal.show()
 })
+
+function resetForm(type) {
+
+    var form
+
+    if (type === "create") {
+        form = document.querySelector("#create-modal .createForm")
+    } else if (type === "edit"){
+        form = document.querySelector("#edit-modal .editForm")
+    }
+
+    console.log(form.getAttribute("id"))
+
+    form.reset()
+
+    form.querySelectorAll("input[type='file'], input:not([type='file']), select, textarea").forEach(field => {
+        field.value = ""
+    })
+
+    form.querySelectorAll(".field-validation-error, .validation-summary-errors").forEach(element => {
+        element.textContent = ""
+        element.classList.remove("field-validation-error", "validation-summary-errors")
+    })
+
+    form.querySelectorAll(".input-validation-error, .is-invalid, .was-validated").forEach(element => {
+        element.classList.remove("input-validation-error", "is-invalid", "was-validated")
+    })
+}
+
+document.querySelector("#create-modal").addEventListener("hidden.bs.modal", () => resetForm("create"))
+
+document.querySelector("#edit-modal").addEventListener("hidden.bs.modal", () => resetForm("edit"))
 
 document.addEventListener("DOMContentLoaded", () => {
 

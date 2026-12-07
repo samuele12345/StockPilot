@@ -157,7 +157,7 @@
                     <h5 class="modal-title">Item Creation</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form asp-controller="Items" asp-action="Create" method="post" enctype="multipart/form-data">
+                <form asp-controller="Items" asp-action="Create" method="post" enctype="multipart/form-data" class="createForm">
                     <div class="modal-body">
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <div class="form-group mb-3">
@@ -194,15 +194,56 @@
         </div>
     </div>
 
+    <div class="modal fade" id="edit-modal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-controller="Items" asp-action="Edit" method="post" class="editForm">
+                    <div class="modal-body">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input type="text" class="form-control inp-name" asp-for="Name" autocomplete="name" value=""/>
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Price" class="form-label"></label>
+                            <input type="number" class="form-control inp-price" asp-for="Price" autocomplete="off" value="" />
+                            <span asp-validation-for="Price" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="CategoryId" class="form-label">Category</label>
+                            <select asp-for="CategoryId" asp-items="ViewBag.Category" class="form-control op-cat">
+                                <option value="">Select a category</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label asp-for="Image" class="form-label">Immagine</label>
+                            <input asp-for="Image" type="file" accept="image/jpeg, image/png" class="form-control inp-img" value="" />
+                            <span asp-validation-for="Image" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" id="b-clo" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" id="buttonEdit" class="btn btn-primary">Confirm</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     @if (ViewBag.OpenCreateModal == true)
     {
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                const modal = new bootstrap.Modal(
+                bootstrap.Modal.getOrCreateInstance(
                     document.getElementById("create-modal")
-                );
-
-                modal.show();
+                ).show();
             });
         </script>
     }

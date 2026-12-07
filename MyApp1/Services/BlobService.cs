@@ -65,5 +65,21 @@ namespace MyApp1.Services
 
             await blobProd.DeleteIfExistsAsync();
         }
+
+        public async Task UpdateImg(string itemName, Stream img)
+        {
+            if (string.IsNullOrWhiteSpace(itemName))
+            {
+                throw new ArgumentException("Invalid product path!");
+            }
+
+            var blobContainer = _blobservice.GetBlobContainerClient("stockpilot-images");
+
+            var blobItem = blobContainer.GetBlobClient(itemName);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+            var response = await blobItem.UploadAsync(img, overwrite: true, cts.Token);
+        }
     }
 }
