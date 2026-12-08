@@ -8,10 +8,13 @@ const btDel = document.querySelector("#buttonDelete")
 const btCre = document.querySelector("#buttonCreate")
 const btEd = document.querySelector("#buttonEdit")
 var bt = null
+const inpId = document.querySelector(".inp-id")
 const inpName = document.querySelector(".inp-name")
 const inpPrice = document.querySelector(".inp-price")
 const inpCat = document.querySelector(".op-cat")
 const inpImg = document.querySelector(".inp-img")
+const htmlContent = document.querySelector("html")
+var resultForm;
 
 getItems("")
 
@@ -67,7 +70,7 @@ function itemsInterface(res) {
             html +=
                 `
                 <tr class="align-middle">
-                    <td><img src="${item.image}" alt="Immagine di ${item.name ?? "Immagine"}" width="100" height="100"></td>
+                    <td><img src="${item.image}?v=${item.imageVers}" width="100" height="100"></td>
                     <td>${item.name}</td>
                     <td>${item.price}$</td>
                     <td>${item.serNum}</td>
@@ -114,6 +117,7 @@ async function edItem(id){
 
     console.log(result)
 
+    inpId.value = result.id
     inpName.value = result.name
     inpPrice.value = result.price
     inpCat.value = result.categoryId
@@ -128,6 +132,7 @@ tbody.addEventListener("click", async event => {
         return
     }
 
+    console.log(bt.getAttribute("id-item"))
     edItem(bt.getAttribute("id-item"))
 })
 
@@ -155,13 +160,48 @@ btDel.addEventListener("click", async () =>{
     }
 })
 
+/*
 btEd.addEventListener("click", async () => {
+    const form = document.querySelector("#edit-modal .editForm")
+    const data = new FormData(form)
+
+    for (const value of data.entries()) {
+    console.log(value);
+}
+
     const response = await fetch(`/Items/Edit?id=${encodeURIComponent(currentId)}`,
         {
-            method: "POST"
+            method: "POST",
+            headers:
+            {
+                "RequestVerificationToken": document.querySelector('input[name="__RequestVerificationToken"]').value
+            },
+            body: data
         }
     )
+
+    
+
+    const type = response.headers.get("content-type")
+
+    if(type && type === "application/json"){
+        const result = await response.json()
+
+        if (!result.ok) {
+            if(result.message === "Dati non validi."){
+                alert("No item values were modified!")
+            }else{
+                throw new Error(`Error status: ${response.status}`)
+            }
+        
+        }
+    }else{
+        
+    }
+
+    
 })
+*/
 
 btCre.addEventListener("click", () =>{
     createModal.show()

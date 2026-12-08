@@ -27,5 +27,7 @@ namespace MyApp1.Models
 
         [Required]
         public string? ProdImgPath { get; set; }
+
+        public int ImageVersion { get; set; }
     }
 }

@@ -1,18 +1,19 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Configuration.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using MyApp1.Data;
 using MyApp1.Models;
 using MyApp1.Services.Interfaces;
-using System.Security.Claims;
-using System.Xml.Serialization;
-using Microsoft.Extensions.Configuration.Json;
 using MyApp1.ViewModels;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Console;
+using System.Security.Claims;
 using System.Text.Json;
+using System.Xml.Serialization;
 
 
 
@@ -61,6 +62,24 @@ namespace MyApp1.Controllers
                 ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
                 ViewBag.OpenCreateModal = true;
 
+                if (itemViewM.Image == null)
+                {
+                    ModelState.AddModelError("Image", "Insert an image!");
+                    ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                    ViewBag.OpenCreateModal = true;
+
+                    return View("Index", itemViewM);
+                }
+
+                if (itemViewM.Image.Length > 2097152)
+                {
+                    ModelState.AddModelError("Image", "Image size limit: 2Mb");
+                    ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
+                    ViewBag.OpenCreateModal = true;
+
+                    return View("Index", itemViewM);
+                }
+
                 return View("Index", itemViewM);
             }
 
@@ -90,14 +109,7 @@ namespace MyApp1.Controllers
                 return View("Index", itemViewM);
             }
 
-            if(itemViewM.Image == null || itemViewM.Image.Length > 2097152)
-            {
-                ModelState.AddModelError("Image", "Image size limit: 2Mb");
-                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", itemViewM.CategoryId);
-                ViewBag.OpenCreateModal = true;
-
-                return View("Index", itemViewM);
-            }
+            
 
             string serNumName;
 
@@ -150,51 +162,105 @@ namespace MyApp1.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var item = await _context.Item.FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
+            var item = await _context.Item
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
 
             if(item == null)
             {
                 return NotFound();
             }
 
-            return Json(item);
+            return Json(new Items
+            {
+                Id = item.Id,
+                Name = item.Name,
+                Price = item.Price,
+                CategoryId = item.CategoryId
+            });
         }
 
         
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, CreateViewModel model)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit([FromForm] CreateViewModel model)
         {
             if (!ModelState.IsValid)
             {
                 ModelState.AddModelError("", "Invalid data inserted!");
                 ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", model.CategoryId);
-                return View(model);
+                ViewBag.OpenEditModal = true;
+                
+                return View("Index", model);
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             var existingItem = await _context.Item
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
+                .FirstOrDefaultAsync(x => x.Id == model.Id && x.UserId == userId);
 
             if(existingItem == null)
             {
                 return NotFound();
             }
 
+            model.Name = model.Name.Trim();
+            bool itemExists = await _context.Item
+            .AnyAsync(x => x.Name == model.Name && x.Price == model.Price && x.UserId == userId && x.Id != model.Id);
 
-            Items newItem = new Items
+            if (itemExists)
             {
-                Id = id,
-                Name = model.Name,
-                Price = model.Price!.Value,
+                ModelState.AddModelError("", "An item with the same name and price already exists.");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", model.CategoryId);
+                ViewBag.OpenEditModal = true;
 
-            };
+                return View("Index", model);
+            }
 
-            _context.Update(newItem);
-            await _context.SaveChangesAsync();
-            return RedirectToAction("Index", "Items");
+            bool nameExists = await _context.Item.AnyAsync(i => i.Name == model.Name && i.Id != model.Id);
+
+            if (nameExists)
+            {
+                ModelState.AddModelError("Name", "Name is already used!");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", model.CategoryId);
+                ViewBag.OpenEditModal = true;
+
+                return View("Index", model);
+            }
+
+            if (existingItem.Name == model.Name && existingItem.Price == model.Price!.Value && existingItem.CategoryId == model.CategoryId!.Value && model.Image == null)
+            {
+                ModelState.AddModelError("", "No item values were modified!");
+                ViewBag.Category = new SelectList(_context.Categories, "Id", "Name", model.CategoryId);
+                ViewBag.OpenEditModal = true;
+                ViewBag.Id = model.Id;
+
+                return View("Index", model);
+            }
+            if (existingItem.Name != model.Name)
+            {
+                existingItem.Name = model.Name;
+            }
+            if (existingItem.Price != model.Price!.Value)
+            {
+                existingItem.Price = model.Price!.Value;
+            }
+            if (existingItem.CategoryId != model.CategoryId!.Value)
+            {
+                existingItem.CategoryId = model.CategoryId!.Value;
+            }
+            if(model.Image != null)
+            {
+                await _blobservice.UpdateImg(existingItem.ProdImgPath.Replace($"{_configuration["Cdn:Endpoint"]}/stockpilot-images/", ""), model.Image.OpenReadStream());
+                existingItem.ImageVersion++;
+            }
+
+            var response = await _context.SaveChangesAsync();
+
+
+            ViewBag.Success = true;
+            return RedirectToAction("Index");
         }
 
         public async Task<IActionResult> GetItems(string input)
@@ -213,7 +279,7 @@ namespace MyApp1.Controllers
                         Price = i.Price,
                         SerNum = i.SerNumber.Name,
                         Categ = i.Category.Name,
-
+                        ImageVers = i.ImageVersion
                     })
                     .ToListAsync());
             }

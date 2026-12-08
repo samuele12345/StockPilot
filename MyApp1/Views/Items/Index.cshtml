@@ -161,24 +161,24 @@
                     <div class="modal-body">
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <div class="form-group mb-3">
-                            <label asp-for="Name" class="form-label"></label>
+                            <label asp-for="Name" class="form-label">Name*</label>
                             <input type="text" class="form-control" asp-for="Name" autocomplete="name" />
                             <span asp-validation-for="Name" class="text-danger"></span>
                         </div>
                         <div class="form-group mb-3">
-                            <label asp-for="Price" class="form-label"></label>
+                            <label asp-for="Price" class="form-label">Price*</label>
                             <input type="number" class="form-control" asp-for="Price" autocomplete="off" />
                             <span asp-validation-for="Price" class="text-danger"></span>
                         </div>
                         <div class="form-group mb-3">
-                            <label asp-for="CategoryId" class="form-label">Category</label>
+                            <label asp-for="CategoryId" class="form-label">Category*</label>
                             <select asp-for="CategoryId" asp-items="ViewBag.Category" class="form-control">
                                 <option value="">Select a category</option>
                             </select>
                             <span asp-validation-for="CategoryId" class="text-danger"></span>
                         </div>
                         <div class="form-group mb-3">
-                            <label asp-for="Image" class="form-label">Immagine</label>
+                            <label asp-for="Image" class="form-label">Image*</label>
                             <input asp-for="Image" type="file" accept="image/jpeg, image/png" class="form-control"/>
                             <span asp-validation-for="Image" class="text-danger"></span>
                         </div>
@@ -201,16 +201,17 @@
                     <h5 class="modal-title">Edit Item</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form asp-controller="Items" asp-action="Edit" method="post" class="editForm">
+                <form asp-controller="Items" asp-action="Edit" method="post" class="editForm" enctype="multipart/form-data">
                     <div class="modal-body">
                         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <input type="hidden" asp-for="Id" class="inp-id"/>
                         <div class="form-group mb-3">
-                            <label asp-for="Name" class="form-label"></label>
+                            <label asp-for="Name" class="form-label">Name</label>
                             <input type="text" class="form-control inp-name" asp-for="Name" autocomplete="name" value=""/>
                             <span asp-validation-for="Name" class="text-danger"></span>
                         </div>
                         <div class="form-group mb-3">
-                            <label asp-for="Price" class="form-label"></label>
+                            <label asp-for="Price" class="form-label">Price</label>
                             <input type="number" class="form-control inp-price" asp-for="Price" autocomplete="off" value="" />
                             <span asp-validation-for="Price" class="text-danger"></span>
                         </div>
@@ -222,8 +223,9 @@
                             <span asp-validation-for="CategoryId" class="text-danger"></span>
                         </div>
                         <div class="form-group mb-3">
-                            <label asp-for="Image" class="form-label">Immagine</label>
+                            <label asp-for="Image" class="form-label">Image</label>
                             <input asp-for="Image" type="file" accept="image/jpeg, image/png" class="form-control inp-img" value="" />
+                            <p>Default value: old image</p>
                             <span asp-validation-for="Image" class="text-danger"></span>
                         </div>
                     </div>
@@ -248,6 +250,20 @@
         </script>
     }
 
+    @if (ViewBag.OpenEditModal == true)
+    {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                edItem(@ViewBag.Id)
+
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById("edit-modal")
+                ).show();
+            });
+        </script>
+    }
+
+    
 </div>
 
 
