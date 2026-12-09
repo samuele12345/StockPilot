@@ -22,6 +22,10 @@
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" />
                 <span asp-validation-for="Password" class="text-danger"></span>
+                @if (ViewBag.VerifyVisibility)
+                {
+                    <a asp-controller="Account" asp-action="VerifyEmail" class="text-decoration-none"></a>    
+                }
             </div>
 
             <div class="float-end">

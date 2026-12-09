@@ -1,10 +1,12 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Azure;
 using MyApp1.Data;
 using MyApp1.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using MyApp1.Services.Interfaces;
 using MyApp1.Services;
-using Microsoft.Extensions.Azure;
+using MyApp1.Services.Interfaces;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args); 
 
@@ -30,13 +32,44 @@ builder.Services.AddIdentity<UserM, IdentityRole>(options =>
     options.Password.RequireLowercase = false; // default true
     options.Password.RequireUppercase = false; // default true
     options.User.RequireUniqueEmail = false;
-    options.SignIn.RequireConfirmedEmail = false;
+    options.SignIn.RequireConfirmedEmail = true;
     options.SignIn.RequireConfirmedPhoneNumber = false;
     options.SignIn.RequireConfirmedAccount = false;
-
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.AllowedForNewUsers = true;
 })
     .AddEntityFrameworkStores<MyApp1Context>()
     .AddDefaultTokenProviders();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("LoginPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(2),
+                QueueLimit = 0
+            }));
+
+    // Cosa succede quando scatta il blocco
+    options.OnRejected = async (context, token) =>
+    {
+        var tempDataFactory = context.HttpContext.RequestServices.GetRequiredService<ITempDataDictionaryFactory>();
+        var tempData = tempDataFactory.GetTempData(context.HttpContext);
+
+        tempData["RateLimitError"] = "Too many attempts, try later!";
+
+        tempData.Save();
+
+        context.HttpContext.Response.Redirect("/Account/Login");
+        await Task.CompletedTask;
+    };
+});
 
 builder.Services.AddLogging();
 
@@ -60,6 +93,8 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.UseRateLimiter();
 
 app.MapControllerRoute(
     name: "default",

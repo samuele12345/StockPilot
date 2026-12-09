@@ -1,14 +1,17 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
+using Microsoft.Extensions.Configuration.UserSecrets;
 using MyApp1.Migrations;
 using MyApp1.Models;
 using MyApp1.ViewModels;
 using System.Runtime.InteropServices.Marshalling;
+using System.Security.Claims;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace MyApp1.Controllers
@@ -25,26 +28,51 @@ namespace MyApp1.Controllers
             _userManager = userManager;
         }
 
+        [HttpGet]
         public IActionResult Login()
         {
+            if (TempData["RateLimitError"] is string errorMessage)
+            {
+                ModelState.AddModelError(string.Empty, errorMessage);
+            }
+
             return View();
         }
 
         [HttpPost]
+        [EnableRateLimiting("LoginPolicy")]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (ModelState.IsValid)
             {
                 var normEmail = model.Email.ToLower();
 
-                var result = await _signInManager.PasswordSignInAsync(normEmail, model.Password, model.RememberMe, false);
+                var result = await _signInManager.PasswordSignInAsync(normEmail, model.Password, isPersistent: model.RememberMe, lockoutOnFailure: true);
+
+                if (result.IsNotAllowed)
+                {
+                    ModelState.AddModelError("Email", "Email not verified yet!");
+                    ViewBag.VerifyVisibility = true;
+                    return View(model);
+                }
+
                 if (result.Succeeded)
                 {
                     return RedirectToAction("Index", "Home");
                 }
                 else
                 {
-                    ModelState.AddModelError("", "Incorrect e-mail or password.");
+                    var user = await _userManager.FindByEmailAsync(normEmail);
+
+                    if (user != null && result.IsLockedOut)
+                    {
+                        await _userManager.GetLockoutEndDateAsync(user);
+                        ModelState.AddModelError("", "Too many attempts, try later!");
+                    }
+                    else
+                    {
+                        ModelState.AddModelError("", "Incorrect e-mail or password.");
+                    }
                     return View(model);
                 }
             }
