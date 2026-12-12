@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Microsoft.Extensions.Configuration.UserSecrets;
 using MyApp1.Migrations;
 using MyApp1.Models;
+using MyApp1.Services.Interfaces;
 using MyApp1.ViewModels;
 using System.Runtime.InteropServices.Marshalling;
 using System.Security.Claims;
@@ -22,10 +23,13 @@ namespace MyApp1.Controllers
         private readonly SignInManager<UserM> _signInManager;
         private readonly UserManager<UserM> _userManager;
 
-        public AccountController(SignInManager<UserM> signInManager, UserManager<UserM> userManager)
+        private readonly IEmailSenderService _emailSenderService;
+
+        public AccountController(SignInManager<UserM> signInManager, UserManager<UserM> userManager, IEmailSenderService emailSenderService)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _emailSenderService = emailSenderService;
         }
 
         [HttpGet]
@@ -160,7 +164,8 @@ namespace MyApp1.Controllers
                 }
                 else
                 {
-                    return RedirectToAction("ChangePassword", "Account", new { username = user.UserName });
+                    ViewBag.Token = "Email";
+                    return RedirectToAction("Token", "Account", new { username = user.UserName });
                 }
             }
             return View(model);

@@ -77,6 +77,8 @@ builder.Services.AddTransient<IBarcodeService, BarcodeService>();
 
 builder.Services.AddScoped<IBlobService, BlobService>();
 
+builder.Services.AddScoped<IEmailSenderService, EmailSenderService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
