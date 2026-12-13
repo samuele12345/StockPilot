@@ -4,6 +4,6 @@ namespace MyApp1.Services.Interfaces
 {
     public interface IEmailSenderService
     {
-        Task MailSender(string emailRec, string nameRec, string subject, string htmlMessage);
+        Task MailSender(string emailRec, string subject, string htmlMessage);
     }
 }

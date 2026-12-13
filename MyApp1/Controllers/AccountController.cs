@@ -13,6 +13,7 @@ using MyApp1.Services.Interfaces;
 using MyApp1.ViewModels;
 using System.Runtime.InteropServices.Marshalling;
 using System.Security.Claims;
+using ZXing.Aztec.Internal;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace MyApp1.Controllers
@@ -40,6 +41,19 @@ namespace MyApp1.Controllers
                 ModelState.AddModelError(string.Empty, errorMessage);
             }
 
+            return View();
+        }
+
+        [HttpGet]
+        public IActionResult ConfirmEmailSuccess()
+        {
+            return View();
+        }
+
+        [HttpGet]
+        public IActionResult Token()
+        {
+            ViewBag.TokenType = TempData["TokenType"];
             return View();
         }
 
@@ -122,9 +136,9 @@ namespace MyApp1.Controllers
 
             UserM user = new UserM
             {
-                FullName = $"{model.Name} {model.Surname}",
-                Email = model.Email,
-                UserName = model.Email
+                FullName = $"{model.Name.TrimStart().TrimEnd()} {model.Surname.TrimStart().TrimEnd()}",
+                Email = normEmail,
+                UserName = normEmail
             };
 
 
@@ -145,9 +159,14 @@ namespace MyApp1.Controllers
         }
 
 
-        public IActionResult VerifyEmail()
+        public IActionResult VerifyEmail(string email)
         {
-            return View();
+            var model = new VerifyEmailViewModel
+            {
+                Email = email
+            };
+
+            return View(model);
         }
 
         [HttpPost]
@@ -155,7 +174,8 @@ namespace MyApp1.Controllers
         {
             if(ModelState.IsValid)
             {
-                var user = await _userManager.FindByNameAsync(model.Email);
+                var normEmail = model.Email.ToLower().Trim();
+                var user = await _userManager.FindByEmailAsync(normEmail);
 
                 if(user == null)
                 {
@@ -164,10 +184,65 @@ namespace MyApp1.Controllers
                 }
                 else
                 {
-                    ViewBag.Token = "Email";
-                    return RedirectToAction("Token", "Account", new { username = user.UserName });
+                    if (user.EmailConfirmed)
+                    {
+                        ModelState.AddModelError("Email", "Email already confirmed!");
+                        return View(model);
+                    }
+
+                    //var verifyCode = User.Identity.
+                    var indSpace = user.FullName.IndexOf(" ");
+                    var firstName = indSpace > 0 ? user.FullName.Substring(0, indSpace) : user.FullName;
+                    var subj = "Verify your email!";
+
+                    var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                    var link = Url.Action(
+                            controller: "Account",
+                            action: "EmailConfirmation",
+                            values: new { userId = user.Id, token = token },
+                            protocol: Request.Scheme
+                        );
+
+                    var htmlMess = $@"
+                        <p>Hello {firstName},</p>
+                        <p>Thank you so much for your registration!</p>
+                        <p>Click <a href='{link}'>here</a> to verify your email,</p>
+                        <p>have a nice day from <b>StockPilot</b> team.</p>
+                    ";
+
+                    await _emailSenderService.MailSender(normEmail, subj, htmlMess);
+                    TempData["TokenType"] = "Email";
+                    return RedirectToAction("Token", "Account");
                 }
             }
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> EmailConfirmation(string userId, string token, VerifyEmailViewModel model)
+        {
+            if(string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            {
+                ModelState.AddModelError("", "Verification Error");
+                return View(model);
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if(user == null)
+            {
+                return NotFound();
+            }
+
+            var result = await _userManager.ConfirmEmailAsync(user, token);
+
+            if (result.Succeeded)
+            {
+                await _signInManager.SignInAsync(user, isPersistent: false);
+                return View("ConfirmEmailSuccess");
+            }
+
+            ModelState.AddModelError("", "Confirmation Error");
             return View(model);
         }
 

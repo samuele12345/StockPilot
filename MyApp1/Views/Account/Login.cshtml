@@ -16,16 +16,16 @@
                 <label asp-for="Email" class="form-label"></label>
                 <input asp-for="Email" class="form-control" />
                 <span asp-validation-for="Email" class="text-danger"></span>
+                @if (ViewBag.VerifyVisibility == true)
+                {
+                    <a asp-controller="Account" asp-action="VerifyEmail" asp-route-email="@Model.Email" class="text-decoration-none">Verify your Email!</a>
+                }
             </div>
 
             <div class="mb-3">
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" />
                 <span asp-validation-for="Password" class="text-danger"></span>
-                @if (ViewBag.VerifyVisibility)
-                {
-                    <a asp-controller="Account" asp-action="VerifyEmail" class="text-decoration-none"></a>    
-                }
             </div>
 
             <div class="float-end">

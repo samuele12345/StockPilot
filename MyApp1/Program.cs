@@ -38,9 +38,11 @@ builder.Services.AddIdentity<UserM, IdentityRole>(options =>
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.AllowedForNewUsers = true;
+    options.Tokens.PasswordResetTokenProvider = nameof(PasswordResetTokenProviderService);
 })
     .AddEntityFrameworkStores<MyApp1Context>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddTokenProvider<PasswordResetTokenProviderService>(nameof(PasswordResetTokenProviderService));
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -78,6 +80,16 @@ builder.Services.AddTransient<IBarcodeService, BarcodeService>();
 builder.Services.AddScoped<IBlobService, BlobService>();
 
 builder.Services.AddScoped<IEmailSenderService, EmailSenderService>();
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(24);
+});
+
+builder.Services.Configure<PasswordResetTokenProviderServiceOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(1);
+});
 
 var app = builder.Build();
 
