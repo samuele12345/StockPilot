@@ -8,24 +8,41 @@
 
 <div class="account-container">
     <div class="account-box">
-        <h2 class="text-center mb-4">Verify Email</h2>
+        @if (ViewBag.TokenType == "Password")
+        {
+            <h2 class="text-center mb-4">Change Password</h2>
 
-        <form class="login-form" asp-action="VerifyEmail" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <form class="login-form" asp-action="VerifyEmail" method="post" asp-route-password="true">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" value="@Model.Email" />
-                <span asp-validation-for="Email" class="text-danger"></span>
-            </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control"/>
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+            
+                <input type="submit" value="Change" class="btn btn-success w-100 p-2 mb-2 mt-2" />
+                <p class="text-center mb-2">Get back to login? <a asp-controller="Account" asp-action="Login" class="text-decoration-none">Login</a></p>
+            </form>
+        }
+        else if (ViewBag.TokenType == "Email")
+        {
+            <h2 class="text-center mb-4">Verify Email</h2>
 
+            <form class="login-form" asp-action="VerifyEmail" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             
-            <input type="submit" value="Verify Email" class="btn btn-success w-100 p-2 mb-2 mt-2" />
-            <p class="text-center mb-2">Get back to login? <a asp-controller="Account" asp-action="Login" class="text-decoration-none">Login</a></p>
-        </form>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" value="@Model.Email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+            
+                <input type="submit" value="Verify" class="btn btn-success w-100 p-2 mb-2 mt-2" />
+                <p class="text-center mb-2">Get back to login? <a asp-controller="Account" asp-action="Login" class="text-decoration-none">Login</a></p>
+            </form>
+        }
     </div>
-
-    
 </div>
 
 @section Scripts {

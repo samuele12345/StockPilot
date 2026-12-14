@@ -14,6 +14,7 @@ using MyApp1.ViewModels;
 using System.Runtime.InteropServices.Marshalling;
 using System.Security.Claims;
 using ZXing.Aztec.Internal;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace MyApp1.Controllers
@@ -51,10 +52,36 @@ namespace MyApp1.Controllers
         }
 
         [HttpGet]
+        public IActionResult ResetPasswordSuccess()
+        {
+            return View();
+        }
+
+        [HttpGet]
         public IActionResult Token()
         {
             ViewBag.TokenType = TempData["TokenType"];
             return View();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ChangePassword(string userId, string token, VerifyEmailViewModel model)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user == null || user.Email == null)
+            {
+                return NotFound();
+            }
+
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            {
+                ModelState.AddModelError("", "Verification error, retry");
+                
+                return View(new VerifyEmailViewModel { Email = user.Email});
+            }
+
+            return View(new ChangePasswordViewModel { Email = user.Email, Token = token});
         }
 
         [HttpPost]
@@ -159,64 +186,128 @@ namespace MyApp1.Controllers
         }
 
 
-        public IActionResult VerifyEmail(string email)
+        public IActionResult VerifyEmail(string email, bool password = false)
         {
-            var model = new VerifyEmailViewModel
+            if (password)
             {
-                Email = email
-            };
+                ViewBag.TokenType = "Password";
+                return View();
+            }
+            else
+            {
+                ViewBag.TokenType = "Email";
+                var model = new VerifyEmailViewModel
+                {
+                    Email = email
+                };
 
-            return View(model);
+                return View(model);
+            }
         }
 
         [HttpPost]
-        public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model)
+        public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel model, bool password = false)
         {
-            if(ModelState.IsValid)
+            if (password)
             {
-                var normEmail = model.Email.ToLower().Trim();
-                var user = await _userManager.FindByEmailAsync(normEmail);
-
-                if(user == null)
+                if (ModelState.IsValid)
                 {
-                    ModelState.AddModelError("", "Something is wrong!");
-                    return View(model);
+                    var normEmail = model.Email.ToLower().Trim();
+                    var user = await _userManager.FindByEmailAsync(normEmail);
+
+                    if (user == null)
+                    {
+                        ModelState.AddModelError("", "Something is wrong!");
+                        ViewBag.TokenType = "Password";
+                        return View(model);
+                    }
+                    else
+                    {
+                        var indSpace = user.FullName.IndexOf(" ");
+                        var firstName = indSpace > 0 ? user.FullName.Substring(0, indSpace) : user.FullName;
+                        var subj = "Change your password!";
+
+                        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                        var link = Url.Action(
+                                controller: "Account",
+                                action: "ChangePassword",
+                                values: new { userId = user.Id, token = token, model = model },
+                                protocol: Request.Scheme
+                            );
+
+                        var htmlMess = $@"
+                            <p>Hello {firstName},</p>
+                            <p>Here's your password changing token!</p>
+                            <p>Click <a href='{link}'>here</a> to change your password,</p>
+                            <p>have a nice day from <b>StockPilot</b> team.</p>
+                        ";
+
+                        await _emailSenderService.MailSender(normEmail, subj, htmlMess);
+                        TempData["TokenType"] = "Password";
+                        return RedirectToAction("Token", "Account");
+                    }
                 }
                 else
                 {
-                    if (user.EmailConfirmed)
-                    {
-                        ModelState.AddModelError("Email", "Email already confirmed!");
-                        return View(model);
-                    }
-
-                    //var verifyCode = User.Identity.
-                    var indSpace = user.FullName.IndexOf(" ");
-                    var firstName = indSpace > 0 ? user.FullName.Substring(0, indSpace) : user.FullName;
-                    var subj = "Verify your email!";
-
-                    var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    var link = Url.Action(
-                            controller: "Account",
-                            action: "EmailConfirmation",
-                            values: new { userId = user.Id, token = token },
-                            protocol: Request.Scheme
-                        );
-
-                    var htmlMess = $@"
-                        <p>Hello {firstName},</p>
-                        <p>Thank you so much for your registration!</p>
-                        <p>Click <a href='{link}'>here</a> to verify your email,</p>
-                        <p>have a nice day from <b>StockPilot</b> team.</p>
-                    ";
-
-                    await _emailSenderService.MailSender(normEmail, subj, htmlMess);
-                    TempData["TokenType"] = "Email";
-                    return RedirectToAction("Token", "Account");
+                    ModelState.AddModelError("Email", "Invalid Email!");
+                    ViewBag.TokenType = "Password";
+                    return View(model);
                 }
             }
-            return View(model);
+            else
+            {
+                if (ModelState.IsValid)
+                {
+                    var normEmail = model.Email.ToLower().Trim();
+                    var user = await _userManager.FindByEmailAsync(normEmail);
+
+                    if (user == null)
+                    {
+                        ModelState.AddModelError("", "Something is wrong!");
+                        return View(model);
+                    }
+                    else
+                    {
+                        if (user.EmailConfirmed)
+                        {
+                            ModelState.AddModelError("Email", "Email already confirmed!");
+                            return View(model);
+                        }
+
+                        var indSpace = user.FullName.IndexOf(" ");
+                        var firstName = indSpace > 0 ? user.FullName.Substring(0, indSpace) : user.FullName;
+                        var subj = "Verify your email!";
+
+                        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+                        var link = Url.Action(
+                                controller: "Account",
+                                action: "EmailConfirmation",
+                                values: new { userId = user.Id, token = token, model = model },
+                                protocol: Request.Scheme
+                            );
+
+                        var htmlMess = $@"
+                            <p>Hello {firstName},</p>
+                            <p>Thank you so much for your registration!</p>
+                            <p>Click <a href='{link}'>here</a> to verify your email,</p>
+                            <p>have a nice day from <b>StockPilot</b> team.</p>
+                        ";
+
+                        await _emailSenderService.MailSender(normEmail, subj, htmlMess);
+                        TempData["TokenType"] = "Email";
+                        return RedirectToAction("Token", "Account");
+                    }
+                }
+                else
+                {
+                    ModelState.AddModelError("Email", "Invalid Email!");
+                    ViewBag.TokenType = "Email";
+                    return View(model);
+                }
+            }
         }
+
+        
 
         [HttpGet]
         public async Task<IActionResult> EmailConfirmation(string userId, string token, VerifyEmailViewModel model)
@@ -246,50 +337,49 @@ namespace MyApp1.Controllers
             return View(model);
         }
 
-        public IActionResult ChangePassword(string username)
-        {
-            if (string.IsNullOrEmpty(username))
-            {
-                return RedirectToAction("VerifyEmail", "Account");
-            }
-            return View(new ChangePasswordViewModel { Email = username });
-        }
-
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
         {
-            if (ModelState.IsValid)
+            if (string.IsNullOrWhiteSpace(model.NewPassword))
             {
-                var user = await _userManager.FindByNameAsync(model.Email);
-
-                if(user != null)
-                {
-                    var result = await _userManager.RemovePasswordAsync(user);
-                    if (result.Succeeded)
-                    {
-                        result = await _userManager.AddPasswordAsync(user, model.NewPassword);
-                        return RedirectToAction("Login", "Account");
-                    }
-                    else
-                    {
-                        foreach (var error in result.Errors)
-                        {
-                            ModelState.AddModelError("", error.Description);
-                        }
-                    }
-                }
-                else
-                {
-                    ModelState.AddModelError("", "Email not found!");
-                    return View(model);
-                }
-            }
-            else
-            {
-                ModelState.AddModelError("", "Something went wrong, try again");
+                ModelState.AddModelError("NewPassword", "NewPassword is required!");
                 return View(model);
             }
-            return View(model); 
+
+            if(model.NewPassword != model.ConfirmNewPassword)
+            {
+                ModelState.AddModelError("NewPassword", "Passwords do not match!");
+                return View(model);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.TokenType = "Password";
+                return View(model);
+            }
+
+            var user = await _userManager.FindByEmailAsync(model.Email);
+
+            if (user == null)
+            {
+                return RedirectToAction("ResetPasswordSuccess", "Account");
+            }
+
+            var result = await _userManager.ResetPasswordAsync(user, model.Token, model.NewPassword);
+
+            if (result.Succeeded)
+            {
+                return RedirectToAction("ResetPasswordSuccess", "Account");
+            }
+
+            foreach(var error in result.Errors)
+            {
+                ModelState.AddModelError("", error.Description);
+            }
+
+            ModelState.AddModelError("", "Confirmation Error");
+            return View(model);
         }
     }
 }

@@ -243,9 +243,13 @@
     {
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                bootstrap.Modal.getOrCreateInstance(
-                    document.getElementById("create-modal")
-                ).show();
+                const createModalElement = document.getElementById("create-modal");
+
+                if (createModalElement) {
+                    bootstrap.Modal
+                        .getOrCreateInstance(createModalElement)
+                        .show();
+                }
             });
         </script>
     }
@@ -254,11 +258,15 @@
     {
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                edItem(@ViewBag.Id)
+                edItem(@ViewBag.Id);
 
-                bootstrap.Modal.getOrCreateInstance(
-                    document.getElementById("edit-modal")
-                ).show();
+                const editModalElement = document.getElementById("edit-modal");
+
+                if (editModalElement) {
+                    bootstrap.Modal
+                        .getOrCreateInstance(editModalElement)
+                        .show();
+                }
             });
         </script>
     }
