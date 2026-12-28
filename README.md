@@ -33,7 +33,7 @@ Il progetto utilizza ASP.NET Core MVC con viste Razor, Entity Framework Core, AS
 
 ### Account e autenticazione
 
-ASP.NET Core Identity gestisce registrazione, login, logout, password, cambio password e associazione degli articoli all’utente autenticato.
+ASP.NET Core Identity gestisce registrazione, login, logout, recupero password tramite token di reset e associazione degli articoli all’utente autenticato. Il collegamento inviato via e-mail apre il modulo di cambio password; il POST verifica i dati richiesti prima di cercare l’utente e usa `ResetPasswordAsync` per convalidare il token e aggiornare la password.
 
 ### Categorie
 
@@ -223,7 +223,8 @@ Aspetti presenti:
 - gestione utenti con ASP.NET Core Identity;
 - password gestite da `UserManager` e `SignInManager`;
 - filtraggio degli articoli per utente autenticato;
-- anti-forgery token sull’eliminazione;
+- anti-forgery token sulle operazioni POST protette, incluso il cambio password;
+- token di reset password generato e verificato da ASP.NET Core Identity;
 - model binding limitato con `[Bind(...)]` nelle operazioni principali;
 - configurazione dei segreti separata dal codice applicativo.
 
@@ -232,7 +233,6 @@ Aspetti da migliorare prima della produzione:
 - ruotare immediatamente eventuali credenziali esposte o committate;
 - spostare tutte le password in User Secrets, variabili d’ambiente o Azure Key Vault;
 - aggiungere autorizzazione esplicita alle action che richiedono login;
-- sostituire il cambio password basato sulla sola e-mail con token Identity;
 - abilitare la conferma e-mail quando il processo utenti sarà pronto;
 - aggiungere logging strutturato, audit e gestione centralizzata degli errori.
 
@@ -252,7 +252,6 @@ Prima di applicare migration ad Azure SQL, generare e revisionare lo script SQL 
 - La cronologia delle migration è articolata e database locali e Azure possono non essere sincronizzati.
 - La relazione `Items`–`SerialNumber` ha avuto più rappresentazioni nella storia delle migration; va verificata prima di modificare uno schema esistente.
 - Il caricamento e la validazione delle immagini richiedono ulteriore consolidamento.
-- Il cambio password deve essere reso sicuro con token Identity.
 - Mancano test automatici documentati per controller, servizio barcode, autorizzazione e migration.
 - Alcune impostazioni sono ancora orientate allo sviluppo.
 
@@ -264,8 +263,7 @@ Prima di applicare migration ad Azure SQL, generare e revisionare lo script SQL 
 - Verificare la relazione uno-a-uno `Items`–`SerialNumber` in tutti gli ambienti.
 - Gestire i segreti in modo sicuro e ruotare quelli eventualmente esposti.
 - Applicare autorizzazione esplicita alle action protette.
-- Correggere il cambio password con token Identity.
-- Aggiungere test automatici per autenticazione, CRUD, isolamento per utente e barcode.
+- Aggiungere test automatici per autenticazione, reset password, CRUD, isolamento per utente e barcode.
 
 ### Priorità media
 
